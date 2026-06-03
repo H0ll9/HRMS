@@ -1,0 +1,53 @@
+import React, { useState, useEffect } from 'react';
+import { Box, Typography, Card, CardContent, Grid, LinearProgress } from '@mui/material';
+import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
+
+export default function LeaveBalance() {
+  const { user } = useAuth();
+  const [balances, setBalances] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchBalance = async () => {
+      try {
+        const data = await api.getLeaveBalance(user.id);
+        setBalances(data.data);
+      } catch (error) {
+        console.error('Error fetching leave balance:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchBalance();
+  }, [user.id]);
+
+  if (loading) return <Typography>Loading leave balance...</Typography>;
+
+  return (
+    <Box>
+      <Typography variant="h4" gutterBottom>My Leave Balance</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        View your available leave days by category
+      </Typography>
+
+      <Grid container spacing={3}>
+        {balances.map((balance) => (
+          <Grid item xs={12} md={4} key={balance.leave_type}>
+            <Card>
+              <CardContent>
+                <Typography variant="h6">{balance.leave_type}</Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+                  <Typography variant="body2">Used: {balance.used_days} days</Typography>
+                  <Typography variant="body2">Remaining: {balance.remaining_days} days</Typography>
+                </Box>
+                <LinearProgress variant="determinate" value={(balance.used_days / balance.total_days) * 100} sx={{ my: 2, height: 8, borderRadius: 4 }} />
+                <Typography variant="caption" color="text.secondary">Total: {balance.total_days} days per year</Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
+    </Box>
+  );
+}
